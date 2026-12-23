@@ -683,7 +683,7 @@ function merge(local, cloud) {        // gộp: bộ từ theo tên, từ theo c
       if (!rw) { rd.words.push(clone(lw)); continue; }
       const a = lw.st ? lw.st.c + lw.st.x : 0, b = rw.st ? rw.st.c + rw.st.x : 0;
       if (a > b) rw.st = clone(lw.st);
-      if (lw.known && !rw.known) rw.known = true;
+      window.mergeKnow(rw, lw);
     }
   }
   for (const [day, l] of Object.entries(local.log || {})) {
@@ -798,6 +798,73 @@ document.addEventListener('visibilitychange', () => {
   else pullIfNewer();
 });
 window.addEventListener('pagehide', () => { if (timer && auth.currentUser) pushNow(); });
+</script>
+<style>
+header.sc{position:sticky;inset:0 0 auto;opacity:1;visibility:visible;overflow:visible}
+/* ---- Bố cục công thái học ---- */
+body{font-size:16px;line-height:1.6}main{max-width:760px}.ex{font-size:14px}#bgfx{opacity:.4}
+.btn{min-height:44px}.btn.sm{min-height:36px}.ico{width:40px;height:40px}.opt{min-height:52px}
+input:not([type=checkbox]):not([type=range]),select,textarea{min-height:44px;font-size:16px}
+input[type=checkbox]{min-width:20px;height:20px}
+#rates{display:grid!important;grid-template-columns:repeat(4,1fr);max-width:480px;margin-inline:auto}
+#rates .btn{min-height:56px;padding:8px 4px}
+.bd{border:0;border-radius:10px;min-height:36px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;color:#0f1b33}
+.bd.s0{background:#e5e7eb}.bd.s1{background:#fee2e2}.bd.s2{background:#fef3c7}.bd.s3{background:#d1fae5}
+@media(max-width:720px){
+main{padding:14px 12px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);padding:4px}
+nav button{min-height:52px;line-height:1.25;padding:4px 2px}
+.fc{height:min(300px,42vh)}
+#rates{position:sticky;bottom:76px;z-index:3}
+.w{grid-template-columns:1fr}.w>.row{flex-direction:row!important}
+}
+</style>
+<script>
+/* ---- Đọc khi lật + đánh giá "đã thuộc" ---- */
+const MD={v:['Việt → Anh',1,1],c:['Điền từ',1,1],e:['Anh → Việt',.8],gv:['Game hiện nghĩa Việt',.8,1],f:['Flashcard',.7],mc:['Trắc nghiệm',.5],ge:['Game hiện từ tiếng Anh',.3]};
+const ST=['Mới','Đang học','Gần thuộc','Đã thuộc'],now=()=>Math.floor(Date.now()/1000);
+const val=s=>[...s].reduce((a,x)=>a+(x==='1'?1:x==='h'?.5:0),0);
+const mark=w=>w.mk?w.mk[0]:(!w.m&&w.known?1:-1);
+function info(w){let s=0,t=0,n=0,rc=false;
+ for(const k in MD){const a=w.m&&w.m[k];if(!a)continue;const L=a[0].length;s+=MD[k][1]*val(a[0])/L;t+=MD[k][1];n+=L;if(MD[k][2]&&a[0].includes('1'))rc=true}
+ const sc=t?Math.round(s/t*100):0,m=mark(w);let i=!n?0:sc<50?1:sc>=80&&n>=3&&rc?3:2;
+ if(m===1)i=3;else if(m===0&&i===3)i=2;return{i,sc,n}}
+function calc(w){w.known=info(w).i===3}
+function rec(w,k,r){if(!w.mk&&!w.m&&w.known)w.mk=[1,0];
+ const m=w.m||(w.m={});m[k]=[((m[k]?m[k][0]:'')+r).slice(-5),now()];
+ if(w.mk&&((w.mk[0]===1&&r==='0')||(w.mk[0]===0&&r==='1')))w.mk=[-1,now()];calc(w)}
+const modeKey=()=>S.P.mode==='game'?($('#gvi')&&$('#gvi').checked?'gv':'ge'):{'vi-en':'v','en-vi':'e',cloze:'c',card:'f',mc:'mc'}[S.P.mode];
+
+let rateQ=null,undo=null;
+const _log=logP;
+logP=(id,good)=>{const f=findW(id);
+ if(good!==undefined&&f&&S.P){const w=f.w,k=modeKey();undo=JSON.stringify({m:w.m||null,mk:w.mk||null,known:w.known});rec(w,k,k==='f'&&rateQ===1?'h':good?'1':'0')}
+ _log(id,good)};
+const _rate=A.rate;A.rate=el=>{rateQ=+el.dataset.q;_rate(el);rateQ=null};
+const _mine=A.mine;A.mine=()=>{const P=S.P,f=findW(P.queue[P.i].id);if(!P.res.ok&&f&&undo){Object.assign(f.w,JSON.parse(undo));rec(f.w,modeKey(),'1')}_mine()};
+A.known=el=>{const w=findW(el.dataset.id).w;w.mk=[w.known?0:1,now()];calc(w);save();render()};
+
+const flipOn=()=>(D.set.autoFlip??D.set.auto)!==false;
+const flipTxt=()=>'Đọc câu ví dụ khi lật: '+(flipOn()?'Bật':'Tắt');
+const _card=vCard;vCard=()=>_card().replace('<div class="fc ',()=>`<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm" data-act="autoflip">${flipTxt()}</button></div><div class="fc `);
+A.autoflip=el=>{D.set.autoFlip=!flipOn();if(!D.set.autoFlip)stopSay();save();el.textContent=flipTxt();el.blur()};
+A.flip=()=>{const P=S.P,w=P.list[P.i];P.flip=!P.flip;stopSay();$('.fc').classList.toggle('flip',P.flip);const r=$('#rates');if(r)r.style.visibility=P.flip?'visible':'hidden';if(P.flip){logP(w.id);if(w.ex&&flipOn())say(w.ex)}};
+
+const badge=w=>{const x=info(w);return `<button class="bd s${x.i}" data-act="detail" data-id="${esc(w.id)}">${ST[x.i]}${x.n?' · '+x.sc:''}</button>`};
+const _wl=wordList;wordList=()=>_wl().replace(/<button class="btn sm" data-act="known" data-id="([^"]*)">/g,(h,id)=>{const f=findW(id);return f?badge(f.w)+h:h});
+A.detail=el=>{const w=findW(el.dataset.id).w,x=info(w),m=mark(w);
+ modal(`<h2>${esc(w.en)}: ${ST[x.i]} (${x.sc} điểm)</h2>${m>=0?`<p>Bạn đã đánh dấu tay là ${m?'đã thuộc':'chưa thuộc'}.</p>`:''}${Object.keys(MD).map(k=>{const a=w.m&&w.m[k];return `<p><b>${MD[k][0]}</b>: ${a?[...a[0]].map(c=>c==='1'?'✓':c==='h'?'½':'✗').join(' '):'chưa học'}</p>`}).join('')}<button class="btn" data-act="closem">Đóng</button>`)};
+const _stats=vStats;vStats=()=>{const n=[0,0,0,0];allW().forEach(w=>n[info(w).i]++);
+ return _stats()+`<div class="card"><h2>Mức độ thuộc</h2><div class="grid">${ST.map((s,i)=>`<div class="stat"><b>${n[i]}</b><span>${s}</span></div>`).join('')}</div><h3>Độ chính xác theo chế độ (5 lượt gần nhất của mỗi từ)</h3>${Object.keys(MD).map(k=>{let v=0,t=0;allW().forEach(w=>{const a=w.m&&w.m[k];if(a){v+=val(a[0]);t+=a[0].length}});return `<div class="row"><span class="sp">${MD[k][0]}</span><b>${t?Math.round(v/t*100)+'% ('+t+' lượt)':'Chưa có'}</b></div>`}).join('')}</div>`};
+
+/* ---- Giữ dữ liệu khi nhập JSON và đồng bộ ---- */
+const _clean=cleanWord;cleanWord=o=>{const w=_clean(o),m={};w.id=w.id.replace(/[^\w-]/g,'');if(!LV.includes(w.level))w.level='';
+ for(const k in MD){const a=o.m&&o.m[k];if(Array.isArray(a)&&/^[01h]{1,5}$/.test(a[0]))m[k]=[a[0],+a[1]||0]}
+ if(Object.keys(m).length)w.m=m;if(Array.isArray(o.mk))w.mk=[+o.mk[0],+o.mk[1]||0];return w};
+const _imp=importJSON;importJSON=(j,replace)=>{const n=_imp(j,replace);if(j.set&&j.set.autoFlip!==undefined&&(replace||D.set.autoFlip===undefined)){D.set.autoFlip=!!j.set.autoFlip;save()}return n};
+window.mergeKnow=(r,l)=>{const lm=mark(l),lt=l.mk?l.mk[1]:0;if(!r.mk&&!r.m&&r.known)r.mk=[1,0];
+ for(const k in l.m||{})if(!(r.m&&r.m[k])||l.m[k][1]>r.m[k][1])(r.m=r.m||{})[k]=l.m[k].slice();
+ if((l.mk||lm>=0)&&(!r.mk||lt>r.mk[1]))r.mk=[lm,lt];calc(r)};
 </script>
 </body>
 </html>

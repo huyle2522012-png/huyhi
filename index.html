@@ -166,6 +166,10 @@ header{backdrop-filter:none;background:rgba(255,255,255,.95)}.ov{backdrop-filter
 /* nền trang trong suốt để không che nền động (kể cả khi Chrome ép chế độ tối) */
 html{background:var(--bg)}body{background:transparent}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
 <header><div class="brand">Smart<span>Vocab</span></div>
@@ -866,5 +870,6 @@ window.mergeKnow=(r,l)=>{const lm=mark(l),lt=l.mk?l.mk[1]:0;if(!r.mk&&!r.m&&r.kn
  for(const k in l.m||{})if(!(r.m&&r.m[k])||l.m[k][1]>r.m[k][1])(r.m=r.m||{})[k]=l.m[k].slice();
  if((l.mk||lm>=0)&&(!r.mk||lt>r.mk[1]))r.mk=[lm,lt];calc(r)};
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e)));</script>
 </body>
 </html>

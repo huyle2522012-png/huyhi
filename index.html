@@ -668,8 +668,9 @@ function paint(){const u=U(),h=document.documentElement,dk=u.mode==='dark'||(u.m
  h.classList.toggle('dk',dk);h.classList.toggle('still',u.fx===false);p?h.dataset.pal=p:delete h.dataset.pal;$('#app').style.zoom=u.size;
  document.querySelector('meta[name=theme-color]')?.setAttribute('content',dk?'#171d31':'#ffffff')}
 const sel=(id,o,v)=>`<select data-ui="${id}">${Object.entries(o).map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select>`;
+A.pair=()=>{const t=window.getRefresh&&window.getRefresh();if(!t)return toast('Hãy đăng nhập Google trước');location.href='intent://pair#Intent;scheme=smartvocab;package=vn.sv;S.rt='+encodeURIComponent(t)+';end'};
 const old=A.settings;
-A.settings=()=>{old();const u=U();$('.sheet').insertAdjacentHTML('afterbegin',`<h2>Giao diện</h2><div class="f2"><div><label class="l">Chế độ</label>${sel('mode',{auto:'Theo máy',light:'Sáng',dark:'Tối'},u.mode)}</div><div><label class="l">Cỡ chữ</label>${sel('size',{'0.9':'Nhỏ','1':'Vừa','1.12':'Lớn'},u.size)}</div><div><label class="l">Hiệu ứng động</label>${sel('fx',{1:'Bật',0:'Tắt'},u.fx===false?'0':'1')}</div></div><h3 style="margin-top:12px">Màu cho từng phần</h3><div class="f2">${Object.entries(SEC).map(([k,t])=>`<div><label class="l">${t}</label>${sel('p_'+k,PAL,(u.pal||{})[k]||'')}</div>`).join('')}</div><hr style="border:0;border-top:1px solid var(--line);margin:18px 0">`)};
+A.settings=()=>{old();const u=U();if(/Android/i.test(navigator.userAgent))$('.sheet').insertAdjacentHTML('afterbegin','<h2>Bong bóng tra từ</h2><p class="ex">Cần cài file SmartVocab.apk.</p><button class="btn pri" data-act="pair">Kết nối bong bóng</button><hr style="border:0;border-top:1px solid var(--line);margin:18px 0">');$('.sheet').insertAdjacentHTML('afterbegin',`<h2>Giao diện</h2><div class="f2"><div><label class="l">Chế độ</label>${sel('mode',{auto:'Theo máy',light:'Sáng',dark:'Tối'},u.mode)}</div><div><label class="l">Cỡ chữ</label>${sel('size',{'0.9':'Nhỏ','1':'Vừa','1.12':'Lớn'},u.size)}</div><div><label class="l">Hiệu ứng động</label>${sel('fx',{1:'Bật',0:'Tắt'},u.fx===false?'0':'1')}</div></div><h3 style="margin-top:12px">Màu cho từng phần</h3><div class="f2">${Object.entries(SEC).map(([k,t])=>`<div><label class="l">${t}</label>${sel('p_'+k,PAL,(u.pal||{})[k]||'')}</div>`).join('')}</div><hr style="border:0;border-top:1px solid var(--line);margin:18px 0">`)};
 document.addEventListener('change',e=>{const k=e.target.dataset.ui;if(!k)return;const u=U(),v=e.target.value;
  if(k.startsWith('p_'))(u.pal||(u.pal={}))[k.slice(2)]=v;else u[k]=k==='fx'?v==='1':v;save();paint()});
 const b=document.querySelector('[data-act=settings]');b.textContent='⚙';b.title='Cài đặt';
@@ -696,6 +697,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+window.getRefresh = () => auth.currentUser ? auth.currentUser.refreshToken : null;
 window.getIdToken = async () => auth.currentUser ? auth.currentUser.getIdToken() : null;
 
 const SYNC_KEY = 'smartvocab_sync', DIRTY_KEY = 'smartvocab_dirty';
